@@ -1,0 +1,7 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TripMate｜ChatGPTで考えた旅を、迷わず進める</title><meta name="description" content="ChatGPTで考えた旅行プランを取り込み、カレンダーと予約TODOで、予約から当日まで迷わず進められるアプリ。"><link rel="stylesheet" href="schedule.css"><link rel="stylesheet" href="planner.css"></head><body><header><strong class="brand">TripMate</strong></header><main>
+<section class="panel newTrip"><img src="photos/falls.jpg" alt="イグアスの滝"><div><h1>ChatGPTで考えた旅を、迷わず進める</h1><p>ChatGPTに作ってもらった旅行プランを貼り付けると、時刻の目安つきのカレンダーと予約TODOになります。「どこまで決まって、どれが返信待ちか」がいつでも一目でわかり、予約が決まるたびにカレンダーが埋まっていきます。</p><a class="action" href="create.html">旅行を作成する</a></div></section>
+<section id="draftSection" hidden><h2 class="listTitle">作成中の旅行</h2><div class="tripGrid" id="drafts"></div></section>
+<section id="tripSection"><h2 class="listTitle">保存した旅行</h2><p id="homeNotice" role="status" class="footnote"></p><div class="tripGrid" id="trips"></div></section>
+<p class="footnote">旅行の記録は、いま使っているブラウザの中にだけ保存されます（ほかの端末やブラウザには引き継がれません）。カレンダーの写真を探すときだけ、名所・都市の名前をWikipediaに送ります。　<a href="photo-credits.html">画像の出典</a></p></main>
+<script src="trips.js"></script><script src="cases-db.js"></script><script src="todo-ui.js"></script><script src="home.js"></script>
+</body></html>
