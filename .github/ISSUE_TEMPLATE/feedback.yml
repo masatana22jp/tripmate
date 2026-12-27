@@ -1,0 +1,39 @@
+name: 感想・困ったこと
+description: TripMate を使って困ったこと、わかりにくかったこと、こうなってほしいこと
+title: "[感想] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        使ってくれてありがとうございます！思ったことをそのまま書いてください。
+        旅行の内容（行き先・日程など）は書かなくて大丈夫です。
+  - type: input
+    id: where
+    attributes:
+      label: どの画面で
+      description: 例：旅行の作成 / ChatGPTの返答の貼り付け / カレンダー / 予約TODO / 旅行一覧
+    validations:
+      required: false
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困ったこと・わかりにくかったこと
+      description: 何をしようとして、どうなったか
+      placeholder: 例：ChatGPTの返答を貼ったら「取り込めませんでした」と出た
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: こうなってほしい
+      placeholder: 例：どこを直せばいいか、もっとわかりやすく教えてほしい
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: 使った端末
+      description: 例：iPhone・Safari / Android・Chrome / パソコン・Chrome
+    validations:
+      required: false

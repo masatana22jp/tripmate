@@ -25,6 +25,12 @@ ChatGPTに作ってもらった旅行プランを貼り付けると、時刻の�
 
 - `docs/` … アプリ本体（GitHub Pages でそのまま公開。ビルド不要）
 - `tests/` … 動作確認（`node tests/smoke.cjs`。画面の流れは Playwright で `node tests/friend-flow.cjs` など）
+- `CLAUDE.md` … 開発エージェント（Claude など）への指示書。価値・守るルール・作業の進め方
+- `.github/` … Issue のひな形（感想・改善の依頼）とプルリクエストのひな形
+
+## 感想・改善の流れ
+
+友人の感想（アプリの「感想を送る」→ LINE などで送る、または GitHub の Issue）→ 改善の依頼の Issue → エージェントがブランチで直してテスト → プルリクエスト → 開発者が確認して取り込む → 公開サイトに反映
 
 手元で動かすとき：`cd docs && python3 -m http.server 8000` を実行し、http://localhost:8000 を開く。
 

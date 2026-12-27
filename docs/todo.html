@@ -7,4 +7,4 @@ if(TripStore.catalog().length<2)get('switchLabel').hidden=true;
 function draw(){TodoUI.status(get('tripStatus'),id,false);get('count').textContent='予約TODO '+TodoUI.items(id).length+'件';TodoUI.draw(get('list'),id,null,get('show').checked,draw)}
 get('show').onchange=draw;window.addEventListener('storage',draw);window.addEventListener('pageshow',draw);
 get('add').onsubmit=e=>{e.preventDefault();const title=get('title').value.trim();if(!title)return;const key='tripmate:manual:'+id,tasks=JSON.parse(localStorage.getItem(key)||'[]');tasks.push({id:crypto.randomUUID(),date:get('when').value,title,kind:'その他'});localStorage.setItem(key,JSON.stringify(tasks));get('title').value='';draw()};draw();if(location.hash)document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({block:'center'})}
-</script></body></html>
+</script><script src="feedback-link.js"></script></body></html>

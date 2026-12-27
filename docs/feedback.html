@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>感想を送る · TripMate</title><link rel="stylesheet" href="schedule.css"><link rel="stylesheet" href="planner.css"></head><body><header><strong class="brand">TripMate</strong><nav><a href="index.html">旅行一覧</a></nav></header><main>
+<section class="panel feedback"><h1>感想を送る</h1><p>使ってみて困ったこと、わかりにくかったこと、こうなってほしいことを教えてください。ひとことでも助かります。</p>
+<form id="fb" novalidate>
+<label>どの画面で<select id="where"><option>旅行の作成</option><option>ChatGPTへの依頼文・返答の貼り付け</option><option>旅行案の修正</option><option>カレンダー</option><option>予約TODO</option><option>旅行一覧</option><option>そのほか・全体</option></select></label>
+<label>困ったこと・わかりにくかったこと<textarea id="problem" rows="4" placeholder="例：ChatGPTの返答を貼ったら「取り込めませんでした」と出た"></textarea></label>
+<label>こうなってほしい（任意）<textarea id="wish" rows="3" placeholder="例：どこを直せばいいか、もっとわかりやすく教えてほしい"></textarea></label>
+<label>使った端末<input id="device" type="text"></label>
+<p class="footnote">旅行の内容（行き先・日程・メモなど）は自動では送られません。ここに書いたことだけが届きます。</p>
+<p id="msg" role="status" class="formMsg"></p>
+<div class="fbSend"><div><h2>LINE・メールなどで送る</h2><p class="footnote">書いた内容をコピーして、開発者に送ってください。</p><button type="button" id="copy" class="primary">文章をコピー</button></div>
+<div><h2>GitHubで送る</h2><p class="footnote">GitHubのアカウントがある人向け。開いた画面で「Create」を押すと届きます。</p><button type="button" id="github">GitHubで送る</button></div></div>
+</form></section></main>
+<script>
+{
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const FROM={create:'旅行の作成',chat:'ChatGPTへの依頼文・返答の貼り付け',review:'旅行案の修正',schedule:'カレンダー',todo:'予約TODO',home:'旅行一覧'};
+if(FROM[params.get('from')])$('where').value=FROM[params.get('from')];
+// 端末の目安（機種名までは取らない）
+const ua=navigator.userAgent,os=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'その他',br=/CriOS|Chrome/.test(ua)&&!/Edg/.test(ua)?'Chrome':/Edg/.test(ua)?'Edge':/Firefox|FxiOS/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'ブラウザ不明';
+$('device').value=os+'・'+br;
+// 書きかけは残しておく（送らずに閉じても消えない）
+const KEY='tripmate:feedback-draft';
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){$('problem').value=d.problem||'';$('wish').value=d.wish||''}}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({problem:$('problem').value,wish:$('wish').value}))}catch{}};
+$('problem').oninput=$('wish').oninput=keep;
+const values=()=>({where:$('where').value,problem:$('problem').value.trim().slice(0,1500),wish:$('wish').value.trim().slice(0,1000),device:$('device').value.trim().slice(0,80)});
+function ready(){const v=values();if(!v.problem){$('msg').textContent='「困ったこと・わかりにくかったこと」を書いてください。';$('problem').focus();return null}$('msg').textContent='';return v}
+const text=v=>'【TripMateの感想】\nどの画面で：'+v.where+'\n困ったこと：'+v.problem+(v.wish?'\nこうなってほしい：'+v.wish:'')+'\n端末：'+v.device;
+$('copy').onclick=async()=>{const v=ready();if(!v)return;const b=$('copy');
+ try{await navigator.clipboard.writeText(text(v));$('msg').textContent='コピーしました。LINEやメールに貼り付けて送ってください。'}
+ catch{const t=document.createElement('textarea');t.value=text(v);document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();$('msg').textContent=ok?'コピーしました。LINEやメールに貼り付けて送ってください。':'コピーできませんでした。書いた文章を長押しして選び、コピーしてください。'}};
+$('github').onclick=()=>{const v=ready();if(!v)return;
+ const u=new URL('https://github.com/masatana22jp/tripmate/issues/new');
+ u.search=new URLSearchParams({template:'feedback.yml',title:'[感想] '+v.problem.replace(/\s+/g,' ').slice(0,40),where:v.where,problem:v.problem,wish:v.wish,device:v.device});
+ window.open(u.href,'_blank','noopener');$('msg').textContent='GitHubの画面を開きました。「Create」を押すと届きます。'};
+}
+</script></body></html>

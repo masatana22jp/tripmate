@@ -31,3 +31,9 @@ button.quiet{background:transparent;border-color:transparent;color:#145e55;text-
 .todo .todoInfo{margin:4px 0;color:#33413e}.todo .todoInfo:empty{display:none}.todo .todoInfo.stale{color:#963c25;font-weight:700}.todo .saved{color:#125c53;font-weight:400}
 .todoFields{margin:8px 0;padding:12px;border:1px solid #d3e2de;border-radius:8px;background:#f7fbfa}.todoFields .grid,.todoFields>label{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));gap:8px 12px;margin-bottom:8px}.todoFields label{display:flex;flex-direction:column;font-size:13px;gap:2px}.todoFields input,.todoFields textarea{font-size:16px;min-width:0;box-sizing:border-box;width:100%}
 .todoFields textarea{padding:8px;border:1px solid #92b3ac;border-radius:8px;font:inherit}.todoFields .formMsg{margin:6px 0 0;color:#963c25}.todoFields .formMsg:empty{display:none}.todo .empty{color:#58716b}
+
+header nav .feedbackLink{margin-left:14px}
+.feedback h1{font-size:clamp(24px,5vw,32px);margin:0 0 .3em}.feedback form{display:grid;gap:12px}.feedback label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.feedback textarea,.feedback input,.feedback select{font:inherit;font-size:16px;padding:10px;border:1px solid #92b3ac;border-radius:8px;box-sizing:border-box;width:100%;min-width:0;font-weight:400}
+.feedback .formMsg{margin:0;color:#125c53;font-weight:600}.feedback .formMsg:empty{display:none}
+.fbSend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}.fbSend>div{padding:14px;border:1px solid #d3e2de;border-radius:8px;background:#f7fbfa}.fbSend h2{font-size:17px;margin:0 0 4px}.fbSend button{min-height:44px;margin-top:6px}

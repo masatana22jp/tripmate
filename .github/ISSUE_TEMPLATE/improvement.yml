@@ -1,0 +1,26 @@
+name: 改善の依頼（開発者用）
+description: 開発エージェントに直してほしいこと・作ってほしいこと
+title: "[改善] "
+labels: ["improvement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 今の困りごと（症状）
+      description: 誰が、どの画面で、何に困っているか。もとになった感想の Issue があれば番号を書く
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: どうなればよいか（期待）
+      description: 直ったと言える状態。できれば確かめ方も
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 気を付けること・やらないこと
+      description: 例：画面の大きな作り替えはしない、保存データの形は変えない
+    validations:
+      required: false
