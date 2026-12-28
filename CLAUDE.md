@@ -63,6 +63,7 @@ node tests/trips-flow.cjs          # 複数の旅行の管理
 node tests/chat-flow.cjs           # ChatGPT の返答の取り込み
 node tests/photo-flow.cjs          # カレンダーの写真
 node tests/feedback-flow.cjs       # 感想を送る
+node tests/mobile-flow.cjs          # スマホ幅でのボタンの大きさ・はみ出し
 ```
 
 画面のテストには Playwright（Chromium）が必要（`npm i -g playwright && npx playwright install chromium`）。外部への通信はテストの中で模擬応答に置き換えている。
