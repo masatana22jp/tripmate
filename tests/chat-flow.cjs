@@ -57,9 +57,9 @@ const GOOD={days:[day(DATES[0],'日本','関西空港',['夜便でパリへ'],fa
  assert.equal(await page.locator('#plan .proposal').count(),5);
 
  // 4. 修正→承認で保存。一覧に並ぶ
- await page.locator('#inputs > textarea').fill('3日目の夜はセーヌ川クルーズ');
+ await (await page.click('summary:text-is("自分で予定を足す・直す")'),page.locator('textarea[aria-label="旅行案への変更希望"]')).fill('3日目の夜はセーヌ川クルーズ');
  await page.click('button:text-is("この修正を反映")');
- await page.click('button:text-is("最終確認へ")');await page.click('button:text-is("カレンダーに反映する")');
+ await page.click('button:text-is("この旅行案でよい（最終確認へ）")');await page.click('button:text-is("カレンダーに反映する")');
  await page.waitForURL(/schedule\.html/);const id=new URL(page.url()).searchParams.get('trip');
  const trip=await page.evaluate(id=>TripStore.read(id),id);
  assert.equal(trip.days.length,5);assert.ok(trip.days[2].activities.includes('夜はセーヌ川クルーズ'));
@@ -67,9 +67,9 @@ const GOOD={days:[day(DATES[0],'日本','関西空港',['夜便でパリへ'],fa
  await page.goto(base);assert.ok((await page.locator(`[data-trip="${id}"]`).count())===1,'一覧に保存した旅行が並ぶ');
 
  // 5. 旅行案の調整画面から「ChatGPTと相談して作り直す」に入れる
- await page.goto(base+'create.html?sample=1');await page.click('button:text-is("ChatGPTと相談して作り直す")');
+ await page.goto(base+'create.html?sample=1');await page.click('summary:text-is("最初から作り直す")');await page.click('button:text-is("ChatGPTと相談して作り直す")');
  await page.locator('textarea[aria-label="チャットAIへの依頼文"]').waitFor();
- await page.click('button:text-is("元の旅行案に戻る")');await page.waitForSelector('button:text-is("最終確認へ")');
+ await page.click('button:text-is("元の旅行案に戻る")');await page.waitForSelector('button:text-is("この旅行案でよい（最終確認へ）")');
  assert.deepEqual(errors,[],'ページのエラー: '+errors.join(' / '));
  console.log('PASS: チャットAI連携 依頼文コピー→崩れた返答に修正依頼→取り込み（注意点つき）→修正→保存→一覧');
  await browser.close();server.close();process.exit(0);

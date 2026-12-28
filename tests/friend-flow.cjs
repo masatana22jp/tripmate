@@ -35,9 +35,9 @@ const MAIL=`ご予約内容\n2031年4月1日（火） JL045\n東京（羽田） 
  await page.waitForSelector('#plan:not([hidden]) .routeSummary');
  assert.equal(await page.locator('button:text-is("端末内AIで別案を作る")').count(),0,'端末内AIは出さない');
  // 修正
- await page.locator('#inputs > textarea').fill('3日目の午後はマレ地区で買い物');await page.click('button:text-is("この修正を反映")');
+ await (await page.click('summary:text-is("自分で予定を足す・直す")'),page.locator('textarea[aria-label="旅行案への変更希望"]')).fill('3日目の午後はマレ地区で買い物');await page.click('button:text-is("この修正を反映")');
  await page.waitForFunction(()=>s.plan[2].activities.includes('午後はマレ地区で買い物'));
- await page.click('button:text-is("最終確認へ")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/);
+ await page.click('button:text-is("この旅行案でよい（最終確認へ）")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/);
  const id=new URL(page.url()).searchParams.get('trip');
  // カレンダー：時刻の目安、状況、次にやること
  await page.goto(base+'schedule.html?trip='+id+'&date=2031-04-02');await page.waitForSelector('#agenda .visit');

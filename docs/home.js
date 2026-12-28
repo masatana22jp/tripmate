@@ -62,7 +62,7 @@ function sampleCard(){
 
 function draftCard(d){
  const a=d.a||{},card=H('article','','panel tripCard draft');card.dataset.draft=d.id;
- const stage=d.phase==='review'?'旅行案を調整中':d.phase==='confirm'?'最終確認の前':d.phase==='chat'?'ChatGPTの返答待ち':d.phase==='alternative'?'旅行案の作り方を選択中':d.pasteText&&!d.step?'貼り付けた文章あり':'質問に回答中（'+Math.min((d.step||0)+1,9)+' / 9）';
+ const stage=d.phase==='review'?'旅行案を調整中':d.phase==='confirm'?'最終確認の前':d.phase==='chat'?'ChatGPTの返答待ち':d.phase==='revise'?'修正案の返答待ち':d.phase==='alternative'?'旅行案の作り方を選択中':d.pasteText&&!d.step?'貼り付けた文章あり':'質問に回答中（'+Math.min((d.step||0)+1,9)+' / 9）';
  card.append(H('small','作成中 ｜ '+stage,'tag'),H('h3',a.route?a.route+'の旅':d.pasteText?.trim()?d.pasteText.trim().replace(/\s+/g,' ').slice(0,28)+(d.pasteText.trim().length>28?'…':''):'行き先未定の旅'),H('p',a.start?period(a.start,a.end,(()=>{try{return TripStore.dates(a.start,a.end).length}catch{return 0}})()):'日程未定','meta'));
  if(d.updated)card.append(H('p','最終更新 '+new Date(d.updated).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),'places'));
  const row=H('div','','links'),edit=H('div','','inline');

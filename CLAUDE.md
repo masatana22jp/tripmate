@@ -33,6 +33,7 @@
 - `docs/` … アプリ本体（公開されるサイト）
   - `index.html` / `home.js` … 旅行一覧（トップ）
   - `create.html` / `create.js` / `paste-planner.js` / `chat-handoff.js` … 旅行の作成（希望 → ChatGPT への依頼文 → 返答の貼り付け → 修正）
+  - `revise.js` … 旅行案の修正（「〇〇したい」 → ChatGPT の2〜3案 → 選ぶ）
   - `schedule.html` / `schedule.js` / `visual-guide.js` / `photo-match.js` … カレンダー
   - `todo.html` / `todo-ui.js` … 予約TODO（未着手・返信待ち・決定）と状況のまとめ
   - `flights.js` … 予約確認メールからの便の読み取り
@@ -61,6 +62,7 @@ node tests/smoke.cjs               # 速い確認（画面なし）
 node tests/friend-flow.cjs         # 作成 → ChatGPT → 反映 → TODO → カレンダーの一本道
 node tests/trips-flow.cjs          # 複数の旅行の管理
 node tests/chat-flow.cjs           # ChatGPT の返答の取り込み
+node tests/revise-flow.cjs         # 「〇〇したい」から修正案を選ぶ
 node tests/photo-flow.cjs          # カレンダーの写真
 node tests/feedback-flow.cjs       # 感想を送る
 ```
