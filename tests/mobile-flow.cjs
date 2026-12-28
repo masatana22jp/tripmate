@@ -15,7 +15,7 @@ const server=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent
   await page.goto(base+'create.html');await check('旅行の作成');
   await page.fill('#tripPaste textarea','東京から南米へ。2030年6月1日から7日まで、大人2名、予算100万円。');await page.click('#tripPaste .primary:not([disabled])');await page.locator('textarea[aria-label="チャットAIの返答"]').waitFor();await check('ChatGPTへの依頼文');
   await page.goto(base+'create.html');await planViaChat(page,'東京から南米へ。2030年6月1日から7日まで、大人2名、予算100万円。');await check('旅行案の修正');
-  await page.click('button:text-is("最終確認へ")');await check('最終確認');
+  await page.locator('#actions button',{hasText:'最終確認へ'}).click();await check('最終確認');
   await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule/);await page.waitForSelector('#agenda .visit');await check('カレンダー');
   const id=new URL(page.url()).searchParams.get('trip');await page.goto(base+'todo.html?trip='+id);await check('予約TODO');await page.goto(base);await check('旅行一覧');await page.goto(base+'feedback.html');await check('感想');
   assert.deepEqual(errors,[]);await ctx.close();
