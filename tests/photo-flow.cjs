@@ -30,7 +30,7 @@ async function mock(ctx,requests,{down=false}={}){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/';
  const browser=await chromium.launch(),ctx=await browser.newContext(),page=await ctx.newPage(),errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
  await mock(ctx,requests);
- const make=async text=>{await page.goto(base+'create.html');await planViaChat(page,text);await page.click('button:text-is("最終確認へ")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/);return new URL(page.url()).searchParams.get('trip')};
+ const make=async text=>{await page.goto(base+'create.html');await planViaChat(page,text);await page.click('button:text-is("この旅行案でよい（最終確認へ）")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/);return new URL(page.url()).searchParams.get('trip')};
  const cards=()=>page.$$eval('#agenda .visit',v=>v.map(x=>({title:x.querySelector('h4').textContent,img:x.querySelector('figure img')?.getAttribute('src')||'',art:x.querySelector('figure svg')?.getAttribute('aria-label')||'',cap:x.querySelector('figcaption').textContent,credit:x.querySelector('figcaption a')?.title||'',map:!!x.querySelector('a[href*="google.com/maps"]')})));
  const open=async(id,date)=>{await page.goto(base+'schedule.html?trip='+id+'&date='+date+'&view=guide');await page.waitForSelector('#agenda .visit')};
  const waitCap=re=>page.waitForFunction(s=>[...document.querySelectorAll('#agenda figcaption')].some(c=>new RegExp(s).test(c.textContent)),re.source);
@@ -70,7 +70,7 @@ async function mock(ctx,requests,{down=false}={}){
   {date:'2031-04-05',country:'日本',place:'大阪',activities:['帰着'],spots:[''],night:false,kind:'home'}]})+'\n```';
  await page.locator('textarea[aria-label="チャットAIの返答"]').fill(reply);await page.click('button:text-is("旅行案に取り込む")');
  await page.waitForSelector('#plan:not([hidden]) .routeSummary');
- await page.click('button:text-is("最終確認へ")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/);
+ await page.click('button:text-is("この旅行案でよい（最終確認へ）")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/);
  const fr=new URL(page.url()).searchParams.get('trip');
  assert.equal(JSON.stringify(await page.evaluate(id=>TripStore.read(id).days[1].spots,fr)),JSON.stringify(['オルセー美術館','セーヌ川']));
  await open(fr,'2031-04-02');await waitCap(/Wikipedia「オルセー美術館」/);await waitCap(/Wikipedia「セーヌ川」/);

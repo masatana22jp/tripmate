@@ -33,6 +33,7 @@ function render(){
  }
  if(s.phase==='alternative'){showDeviceOptions();return}
  if(s.phase==='chat'){showChatHandoff();return}
+ if(s.phase==='revise'){showRevise();return}
  if(s.phase==='questions'){
  $('step').textContent=(s.step+1)+' / '+questions.length;$('prompt').textContent=questions[s.step];
  switch(s.step){
@@ -50,17 +51,22 @@ function render(){
  if(s.step)btn('前の回答へ',()=>{s.step--;s.history.splice(s.step*2);save();render()});
  btn(s.step===8?'旅行案を作る':'回答する',null,true);
  }else if(s.phase==='review'){
- $('step').textContent='旅程の調整';$('prompt').textContent='どこを修正しますか？';
- const advanced=make('details','');advanced.append(make('summary','項目別に編集する'));$('inputs').append(advanced);
+ $('step').textContent='旅程の調整';$('prompt').textContent='どこを変えたいですか？';
+ const fold=title=>{const d=make('details','');d.append(make('summary',title));return d};
+ showReviseWish($('inputs'));
+ // 決まった予定を自分で足す・直す（ChatGPTを使わない）
+ const self=fold('自分で予定を足す・直す'),free=document.createElement('textarea');free.placeholder='例：2日目の午後はホテルで休憩';free.setAttribute('aria-label','旅行案への変更希望');
+ self.append(make('p','「2日目の〇〇」と書くと、その日の予定に足します。'),free,reviseButton('この修正を反映',()=>{try{const changes=parsePlanEdits(free.value,s.plan);for(const [day,text] of changes)day.activities.push(text);log(free.value,true);save();render()}catch(e){$('error').textContent=e.message}}));
+ const advanced=fold('項目別に編集する'),before=[...$('inputs').children];
  field('target','変更する日','select',s.plan.map(d=>d.date));
  field('changeType','変更内容','select',['予定を追加','その日の予定を置き換え','滞在都市を変更','その日の最後の予定を削除']);
  const t=field('changes','希望する変更','textarea');t.placeholder='例：午後はホテルで休憩';
- const manual=btn('項目別の修正を反映',null);for(const child of [...$('inputs').children])if(child!==advanced)advanced.append(child);advanced.append(manual);
- const free=document.createElement('textarea');free.placeholder='例：2日目の午後はホテルで休憩\n大きく変えたいときは「ChatGPTと相談して作り直す」へ';free.setAttribute('aria-label','旅行案への変更希望');$('inputs').prepend(free);
- btn('この修正を反映',()=>{try{const changes=parsePlanEdits(free.value,s.plan);for(const [day,text] of changes)day.activities.push(text);log(free.value,true);save();render()}catch(e){$('error').textContent=e.message}},true);
- btn('最終確認へ',()=>{s.phase='confirm';save();render()},true);
- btn('ChatGPTと相談して作り直す',()=>{s.phase='chat';save();render()});
- btn('旅行条件を見直す',()=>{s.step=0;s.phase='questions';s.history=[];s.plan=[];save();render()});
+ for(const child of [...$('inputs').children])if(!before.includes(child))advanced.append(child);
+ const manual=make('button','項目別の修正を反映');manual.type='submit';advanced.append(manual);self.append(advanced);
+ const redo=fold('最初から作り直す');
+ redo.append(reviseButton('ChatGPTと相談して作り直す',()=>{s.phase='chat';save();render()}),reviseButton('旅行条件を見直す',()=>{s.step=0;s.phase='questions';s.history=[];s.plan=[];delete s.revise;delete s.undo;save();render()}));
+ $('inputs').append(self,redo);
+ btn('この旅行案でよい（最終確認へ）',()=>{s.phase='confirm';save();render()},true);
  }else{
  $('step').textContent='最終確認';$('prompt').textContent='この旅行計画でよいですか？';$('inputs').append(make('p','反映すると、カレンダーに予定（時刻の目安つき）が入り、予約が必要なものがTODOになります。'));
  const tasks=TripStore.tasks(s.plan,s.a);$('inputs').append(make('p','OKを押すと、'+s.plan.length+'日分の予定と未手配のTODO '+tasks.length+'件を登録します。'));
@@ -71,7 +77,7 @@ function render(){
 $('form').onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget;if(f.inert)return;const data=new FormData(f);f.inert=true;
  try{
- if(s.phase==='alternative'||s.phase==='chat'){return}
+ if(s.phase==='alternative'||s.phase==='chat'||s.phase==='revise'){return}
  if(s.phase==='questions'){
   const vals=Object.fromEntries([...data].map(([k,v])=>[k,v.trim()]));
   if(Object.values(vals).some(v=>!v)&&s.step!==8)throw Error('回答を入力してください。');

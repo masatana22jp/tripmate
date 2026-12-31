@@ -35,6 +35,8 @@ const ChatHandoff=(()=>{
    .replace(/^\s*\/\/.*$/gm,'').replace(/,\s*([}\]])/g,'$1');
   return JSON.parse(t);
  }
+ // 正しい形ならそのまま読む（文中の “ ” を壊さない）。だめなときだけ直して読む。
+ function read(raw){try{return JSON.parse(raw)}catch{return loose(raw)}}
  function isoDate(v,dates){
   const s=String(v??'').trim();let m=s.match(/^(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})日?/);
   if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
@@ -48,13 +50,9 @@ const ChatHandoff=(()=>{
  function timeOf(v){const s=String(v??'').normalize('NFKC').trim();const m=s.match(/^(?:午前|午後)?\s*([0-2]?\d)[:時]([0-5]\d)?/);if(m){let h=+m[1];if(/^午後/.test(s)&&h<12)h+=12;if(h<24)return String(h).padStart(2,'0')+':'+(m[2]||'00')}return /^(早朝|朝|午前|昼|午後|夕方|夜)$/.test(s)?s:''}
  function list(v){return (Array.isArray(v)?v:typeof v==='string'?v.split(/\n|／|;/):[]).map(x=>String(x??'').replace(/^[-・\s]+/,'').trim()).filter(Boolean)}
 
- // 返答を旅程にする。直せない問題はまとめて返し、チャットAIへの修正依頼に使う。
- function parse(text,dates){
-  const reply=String(text||'').trim();
-  if(!reply)throw problem(['返答が空です。チャットAIの返答をすべて貼り付けてください。'],false);
-  let data=null;for(const c of candidates(reply)){try{const v=loose(c);if(Array.isArray(v)||Array.isArray(v?.days)){data=v;break}}catch{}}
-  if(!data)throw problem(['返答の中に、指定した形式のJSON（"days" を含むもの）が見つかりません。'],true);
-  const raw=Array.isArray(data)?data:data.days,issues=[],byDate=new Map();
+ // 日ごとの内容を読み取る。期間外・重複は問題として返す。
+ function collect(raw,dates){
+  const issues=[],byDate=new Map();
   for(const d of raw){
    if(!d||typeof d!=='object')continue;
    const day={date:isoDate(d.date,dates),country:String(d.country??'').trim(),place:String(d.place??d.city??'').trim(),activities:list(d.activities??d.plans),night:bool(d.night),kind:kind(d.kind),spots:(Array.isArray(d.spots)?d.spots:[]).map(x=>String(x??'').trim().slice(0,60)),times:(Array.isArray(d.times)?d.times:[]).map(timeOf)};
@@ -62,21 +60,39 @@ const ChatHandoff=(()=>{
    if(byDate.has(day.date)){issues.push(day.date+' が2件あります。1日1件にしてください。');continue}
    byDate.set(day.date,day);
   }
+  return {byDate,issues};
+ }
+ // 1日分に足りないもの。
+ function lacks(day){
+  const bad=[];
+  if(!day.country)bad.push('country（国名）');
+  if(!day.place||REGION.test(day.place))bad.push('place（具体的な都市名）');
+  if(!day.activities.length)bad.push('activities（予定）');
+  if(typeof day.night!=='boolean')bad.push('night（true か false）');
+  if(!KINDS.includes(day.kind))bad.push('kind（'+KINDS.join('／')+' のどれか）');
+  return bad;
+ }
+ // 名所名（写真探し・地図用）と時刻は任意。予定と同じ順で、ある分だけ残す。
+ function tidy(src){
+  const p={date:src.date,country:src.country,place:src.place,activities:src.activities,night:src.night,kind:src.kind},n=src.activities.length,sp=src.spots.slice(0,n),tm=src.times.slice(0,n);
+  if(sp.some(Boolean))p.spots=sp;if(tm.some(Boolean))p.times=tm;return p;
+ }
+ // 返答を旅程にする。直せない問題はまとめて返し、チャットAIへの修正依頼に使う。
+ function parse(text,dates){
+  const reply=String(text||'').trim();
+  if(!reply)throw problem(['返答が空です。チャットAIの返答をすべて貼り付けてください。'],false);
+  let data=null;for(const c of candidates(reply)){try{const v=read(c);if(Array.isArray(v)||Array.isArray(v?.days)){data=v;break}}catch{}}
+  if(!data)throw problem(['返答の中に、指定した形式のJSON（"days" を含むもの）が見つかりません。'],true);
+  const {byDate,issues}=collect(Array.isArray(data)?data:data.days,dates);
   const missing=dates.filter(d=>!byDate.has(d));
   if(missing.length)issues.push((missing.length>5?missing.slice(0,5).join('、')+' ほか計'+missing.length+'日':missing.join('、'))+' の日がありません。');
   for(const d of dates){
-   const day=byDate.get(d);if(!day)continue;const bad=[];
-   if(!day.country)bad.push('country（国名）');
-   if(!day.place||REGION.test(day.place))bad.push('place（具体的な都市名）');
-   if(!day.activities.length)bad.push('activities（予定）');
-   if(typeof day.night!=='boolean')bad.push('night（true か false）');
-   if(!KINDS.includes(day.kind))bad.push('kind（'+KINDS.join('／')+' のどれか）');
+   const day=byDate.get(d);if(!day)continue;const bad=lacks(day);
    if(bad.length)issues.push(d+'：'+bad.join('、')+' を入れてください。');
   }
   if(issues.length)throw problem(issues,true);
-  const plan=validateRoute(dates.map(d=>byDate.get(d)),dates);
-  // 名所名（写真探し・地図用）は任意。予定と同じ順で、ある分だけ残す。
-  plan.forEach((p,i)=>{const src=byDate.get(dates[i]),sp=src.spots.slice(0,p.activities.length),tm=src.times.slice(0,p.activities.length);if(sp.some(Boolean))p.spots=sp;if(tm.some(Boolean))p.times=tm});
+  validateRoute(dates.map(d=>byDate.get(d)),dates);
+  const plan=dates.map(d=>tidy(byDate.get(d)));
   const cautions=list(Array.isArray(data)?[]:data.cautions).slice(0,8).map(x=>x.slice(0,240));
   return {plan,cautions};
  }
@@ -84,7 +100,43 @@ const ChatHandoff=(()=>{
  function fixPrompt(issues,dates){
   return '先ほどの旅程のJSONに次の問題がありました。内容はそのままで直し、'+dates[0]+' から '+dates.at(-1)+' まで全'+dates.length+'件のJSONを ```json のコードブロックで1つだけ出力してください。\n'+issues.map(x=>'- '+x).join('\n');
  }
- return {LABEL,prompt,parse,fixPrompt,jp};
+ // ---- 修正案（「〇〇したい」→ 2〜3案 → 選ぶ） ----
+ // 変わる日だけを返してもらう。返答が短く済み、変えたくない日が勝手に変わらない。
+ function revisePrompt(a,plan,wish){
+  const line=(label,v)=>v&&String(v).trim()?'- '+label+'：'+String(v).trim().slice(0,600)+'\n':'',first=plan[0].date,last=plan.at(-1).date;
+  const now=plan.map(d=>JSON.stringify({date:d.date,country:d.country,place:d.place,activities:d.activities,...(d.times?{times:d.times}:{}),...(d.spots?{spots:d.spots}:{}),night:d.night,kind:d.kind})).join(',\n');
+  return 'あなたは経験豊富な旅行プランナーです。今の旅程を、次の希望に合わせて直す案を、方向性の違うもので2〜3個出してください。\n\n【変えたいこと】\n'+String(wish).trim().slice(0,1000)+'\n\n'+
+  '【旅行条件】\n'+line('出発地',a.origin)+line('行き先',a.route)+line('同行者',a.companions)+line('予算',a.budget)+line('ペース',a.pace)+line('手配済み',(a.booked||[]).join('、'))+
+  '\n【今の旅程】（1日目は '+first+'）\n['+now+']\n\n'+
+  '【直し方】\n- 希望に関係する日だけを変え、ほかの日はそのままにする\n- 変えた日の前後で、移動や宿泊のつじつまが合うようにする（合わせるために変わる日も含める）\n- 移動時間・営業時間・休業日を考えて、無理のない予定にする。実在する場所だけを使い、便名・価格・空席は断定しない\n\n'+
+  '【出力形式】説明は自由に書いてかまいません。最後に、次の形式のJSONを ```json のコードブロックで1つだけ出力してください。\n'+
+  '```json\n{"options":[{"title":"案の短い名前","summary":"何がどう良くなるかを1〜2文で","days":[{"date":"'+first+'","country":"国名","place":"都市名","activities":["予定"],"times":["09:30"],"spots":["名所の正式名"],"night":true,"kind":"stay"}],"cautions":["注意点"]}]}\n```\n'+
+  '- options：2〜3個\n- days：変わる日だけ（'+first+' 〜 '+last+' の中）。変わる日は、変えない予定も含めてその日の全部の予定を書く\n- times・spots：activities と同じ順・同じ件数。時刻は現地時刻の "HH:MM" か "午前"・"午後"・"夜"。名所がない予定は ""\n- night：その日の夜を現地の宿で過ごすなら true、機中泊や帰着日は false\n- kind：outbound（出発日）、arrival（到着日）、stay（滞在）、transfer（都市間の移動日）、return（帰路の日）、home（帰着した日）のどれか\n';
+ }
+ const same=(x,y)=>JSON.stringify([x.country,x.place,x.activities,x.times||[]])===JSON.stringify([y.country,y.place,y.activities,y.times||[]]);
+ // 返答から案を読み取る。読めた案は選べるようにし、読めない案だけを skipped に数える。
+ function parseOptions(text,plan){
+  const reply=String(text||'').trim(),dates=plan.map(d=>d.date);
+  if(!reply)throw problem(['ChatGPTの返答を貼り付けてください。'],false);
+  let raw=null;
+  for(const c of candidates(reply)){try{const v=read(c);if(Array.isArray(v?.options)){raw=v.options;break}if(Array.isArray(v?.days)){raw=[v];break}if(Array.isArray(v)&&v.some(x=>Array.isArray(x?.days))){raw=v;break}}catch{}}
+  if(!raw)throw problem(['指定した形式のJSON（"options" を含むもの）が見つかりません。'],true);
+  const options=[],issues=[];
+  raw.slice(0,5).forEach((o,k)=>{
+   const name='案'+(k+1),r=collect(Array.isArray(o?.days)?o.days:[],dates),bad=[...r.issues];
+   for(const [d,day] of r.byDate){const l=lacks(day);if(l.length)bad.push(d+'：'+l.join('、')+' を入れてください。')}
+   if(bad.length){issues.push(...bad.map(x=>name+'の '+x));return}
+   const next=plan.map(d=>r.byDate.has(d.date)?tidy(r.byDate.get(d.date)):d),changed=next.filter((d,i)=>!same(d,plan[i])).map(d=>d.date);
+   if(!changed.length){issues.push(name+'：今の旅程から変わっている日がありません。');return}
+   options.push({title:String(o.title||name).trim().slice(0,60),summary:String(o.summary||'').trim().slice(0,300),plan:next,changed,cautions:list(o.cautions).slice(0,8).map(x=>x.slice(0,240))});
+  });
+  if(!options.length)throw problem(issues.length?issues:['options に案が入っていません。'],true);
+  return {options,skipped:raw.slice(0,5).length-options.length};
+ }
+ function fixOptionsPrompt(issues){
+  return '先ほどの修正案のJSONに次の問題がありました。内容はそのままで直し、2〜3案を "options" に入れたJSONを ```json のコードブロックで1つだけ出力してください。\n'+issues.map(x=>'- '+x).join('\n');
+ }
+ return {LABEL,prompt,parse,fixPrompt,jp,revisePrompt,parseOptions,fixOptionsPrompt};
 })();
 
 // コピー：クリップボードが使えないときは、選択状態にして手動コピーを案内する。
@@ -119,7 +171,7 @@ function showChatHandoff(){
   result.replaceChildren();
   try{
    const {plan,cautions}=ChatHandoff.parse(reply.value,dates);
-   s.plan=plan;s.cautions=cautions;s.method=ChatHandoff.LABEL;s.generation=2;s.phase='review';delete s.chatReply;
+   s.plan=plan;s.cautions=cautions;s.method=ChatHandoff.LABEL;s.generation=2;s.phase='review';delete s.chatReply;delete s.revise;delete s.undo;
    log('チャットAIの返答から旅行案を取り込みました（'+plan.length+'日分）。');save();render();$('plan').scrollIntoView({block:'start'});
   }catch(e){
    const issues=e.issues||[e.message];

@@ -11,7 +11,7 @@ const B='大阪から南米へ。2031年3月10日から16日まで、大人3名�
  const browser=await chromium.launch(),page=await (await browser.newContext()).newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const pasteAndPlan=text=>planViaChat(page,text);
- const approve=async()=>{await page.click('button:text-is("最終確認へ")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/)};
+ const approve=async()=>{await page.click('button:text-is("この旅行案でよい（最終確認へ）")');await page.click('button:text-is("カレンダーに反映する")');await page.waitForURL(/schedule\.html/)};
  const cards=()=>page.$$eval('#trips .tripCard:not(.sample) h3',a=>a.map(x=>x.textContent));
  const draftIds=()=>page.$$eval('#drafts .tripCard',a=>a.map(x=>x.dataset.draft));
 
